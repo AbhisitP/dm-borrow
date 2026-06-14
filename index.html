@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DM Borrow</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+  :root {
+    --bg:#0f0f13;--surface:#1a1a22;--surface2:#22222e;--border:#2e2e3e;
+    --accent:#7c6aff;--green:#4ade80;--yellow:#fbbf24;--red:#f87171;
+    --text:#f0f0f5;--muted:#8888aa;--radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Sarabun',sans-serif;min-height:100vh;max-width:430px;margin:0 auto;}
+
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 20px 16px;position:sticky;top:0;z-index:100;}
+  .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .logo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;letter-spacing:-0.5px;}
+  .logo span{color:var(--accent);}
+  .animal-badge{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:50px;padding:6px 12px;cursor:pointer;transition:all 0.2s;}
+  .animal-badge:hover{border-color:var(--accent);}
+  .animal-rank{font-size:11px;color:var(--muted);}
+  .animal-name{font-size:13px;font-weight:600;color:var(--accent);}
+  .search-wrap{position:relative;margin-bottom:14px;}
+  .search-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px 10px 38px;color:var(--text);font-family:'Sarabun',sans-serif;font-size:15px;outline:none;transition:border-color 0.2s;}
+  .search-input:focus{border-color:var(--accent);}
+  .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;}
+  .tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;}
+  .tab{flex:1;padding:8px;border:none;border-radius:7px;background:transparent;color:var(--muted);font-family:'Sarabun',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+  .tab.active{background:var(--accent);color:white;}
+
+  .content{padding:20px;padding-bottom:100px;}
+  .section-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;}
+
+  .hot-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:24px;scrollbar-width:none;}
+  .hot-scroll::-webkit-scrollbar{display:none;}
+  .hot-card{min-width:150px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;transition:all 0.2s;flex-shrink:0;}
+  .hot-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .hot-emoji{font-size:32px;margin-bottom:8px;}
+  .hot-name{font-size:14px;font-weight:600;margin-bottom:4px;}
+  .hot-desc{font-size:12px;color:var(--muted);line-height:1.4;margin-bottom:8px;}
+  .hot-tag{display:inline-block;background:rgba(124,106,255,0.15);color:var(--accent);font-size:11px;font-weight:600;padding:3px 8px;border-radius:50px;}
+
+  .equipment-list{display:flex;flex-direction:column;gap:10px;}
+  .equipment-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;transition:all 0.2s;cursor:pointer;}
+  .equipment-card:hover{border-color:var(--accent);transform:translateY(-1px);}
+  .equipment-card.unavailable{opacity:0.5;cursor:not-allowed;}
+  .card-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .equipment-name{font-size:16px;font-weight:600;}
+  .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+  .dot-ok{background:var(--green);box-shadow:0 0 6px var(--green);}
+  .dot-low{background:var(--yellow);box-shadow:0 0 6px var(--yellow);}
+  .dot-empty{background:var(--red);}
+  .qty-bar-wrap{background:var(--surface2);border-radius:50px;height:6px;overflow:hidden;margin-bottom:10px;}
+  .qty-bar{height:100%;border-radius:50px;background:var(--accent);transition:width 0.4s ease;}
+  .qty-bar.low{background:var(--yellow);}
+  .qty-bar.empty{background:var(--red);}
+  .card-footer{display:flex;align-items:center;justify-content:space-between;}
+  .qty-text{font-size:13px;color:var(--muted);}
+  .qty-text strong{color:var(--text);}
+  .borrow-btn{background:var(--accent);color:white;border:none;border-radius:8px;padding:7px 16px;font-family:'Sarabun',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+  .borrow-btn:hover{background:#6a58ff;}
+  .borrow-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+
+  .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:16px;color:var(--muted);}
+  .spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .no-result{text-align:center;padding:40px 20px;color:var(--muted);}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:28px 24px 40px;width:100%;transform:translateY(100%);transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);}
+  .modal-overlay.open .modal{transform:translateY(0);}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:50px;margin:0 auto 20px;}
+  .modal-title{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px;}
+  .modal-sub{font-size:14px;color:var(--muted);margin-bottom:24px;}
+  .form-group{margin-bottom:16px;}
+  .form-label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px;font-weight:500;}
+  .form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:'Sarabun',sans-serif;font-size:15px;outline:none;transition:border-color 0.2s;}
+  .form-input:focus{border-color:var(--accent);}
+  .qty-control{display:flex;align-items:center;gap:12px;}
+  .qty-btn{width:40px;height:40px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+  .qty-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .qty-display{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;min-width:40px;text-align:center;}
+  .submit-btn{width:100%;background:var(--accent);color:white;border:none;border-radius:12px;padding:16px;font-family:'Sarabun',sans-serif;font-size:16px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:8px;}
+  .submit-btn:hover{background:#6a58ff;}
+  .submit-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+  .cancel-btn{width:100%;background:transparent;color:var(--muted);border:none;padding:14px;font-family:'Sarabun',sans-serif;font-size:15px;cursor:pointer;margin-top:4px;}
+
+  .empty-state{display:flex;flex-direction:column;align-items:center;padding:60px 20px;gap:12px;color:var(--muted);text-align:center;}
+  .booking-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;}
+  .booking-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+  .booking-name{font-size:16px;font-weight:600;}
+  .booking-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+  .status-badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:50px;}
+  .badge-pending{background:rgba(251,191,36,0.15);color:var(--yellow);}
+  .badge-borrowed{background:rgba(124,106,255,0.15);color:var(--accent);}
+  .badge-returned{background:rgba(74,222,128,0.15);color:var(--green);}
+  .booking-detail{font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;}
+
+  .animal-modal-content{text-align:center;padding:10px 0;}
+  .big-animal{font-size:80px;margin-bottom:8px;line-height:1;}
+  .animal-title{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;margin-bottom:4px;}
+  .animal-desc{color:var(--muted);font-size:14px;margin-bottom:20px;line-height:1.6;white-space:pre-line;}
+  .stat-row{display:flex;gap:10px;margin-bottom:20px;}
+  .stat-box{flex:1;background:var(--surface2);border-radius:12px;padding:14px 10px;text-align:center;}
+  .stat-num{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:var(--accent);}
+  .stat-label{font-size:12px;color:var(--muted);margin-top:2px;}
+  .reason-box{background:var(--surface2);border-radius:12px;padding:14px 16px;margin-bottom:16px;text-align:left;}
+  .reason-title{font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600;}
+
+  .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 20px;font-size:14px;font-weight:500;z-index:500;transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);white-space:nowrap;max-width:90vw;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  .toast.success{border-color:var(--green);color:var(--green);}
+  .toast.error{border-color:var(--red);color:var(--red);}
+  .error-box{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:10px;padding:14px 16px;font-size:14px;color:var(--red);margin-bottom:16px;}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">DM<span>.</span>Borrow</div>
+    <div class="animal-badge" onclick="openAnimalModal()">
+      <div style="font-size:20px" id="headerAnimal">🐣</div>
+      <div>
+        <div class="animal-rank">ยศของคุณ</div>
+        <div class="animal-name" id="headerAnimalName">ลูกเจี๊ยบ</div>
+      </div>
+    </div>
+< truncated lines 133-323 >
+  renderEquipment(query ? allEquipment.filter(i=>(i.name||'').toLowerCase().includes(query)) : allEquipment);
+}
+
+function openBorrow(id) {
+  selectedEquipment = allEquipment.find(e=>e.id===id);
+  if (!selectedEquipment) return;
+  const avail = selectedEquipment.available_q ?? selectedEquipment.available_qty ?? 0;
+  const m = hotMeta[selectedEquipment.name];
+  selectedQty = 1;
+  document.getElementById('modalTitle').textContent = `${m?m.emoji+' ':''}${selectedEquipment.name}`;
+  document.getElementById('modalSub').textContent = `เหลือ ${avail} ชิ้น • กรอกข้อมูลเพื่อจอง`;
+  document.getElementById('qtyDisplay').textContent = 1;
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputEmail').value = '';
+  document.getElementById('modalError').style.display = 'none';
+  const tom = new Date(); tom.setDate(tom.getDate()+1);
+  const ts = tom.toISOString().split('T')[0];
+  document.getElementById('inputReturnDate').min = ts;
+  document.getElementById('inputReturnDate').value = ts;
+  document.getElementById('borrowModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('borrowModal').classList.remove('open'); }
+
+function changeQty(d) {
+  if (!selectedEquipment) return;
+  const avail = selectedEquipment.available_q ?? selectedEquipment.available_qty ?? 1;
+  selectedQty = Math.max(1, Math.min(avail, selectedQty+d));
+  document.getElementById('qtyDisplay').textContent = selectedQty;
+}
+
+async function submitBooking() {
+  const name = document.getElementById('inputName').value.trim();
+  const email = document.getElementById('inputEmail').value.trim();
+  const returnDate = document.getElementById('inputReturnDate').value;
+  const errBox = document.getElementById('modalError');
+  if (!name||!email||!returnDate) {
+    errBox.textContent='⚠️ กรุณากรอกข้อมูลให้ครบทุกช่อง';
+    errBox.style.display='block'; return;
+  }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='กำลังบันทึก...';
+  errBox.style.display='none';
+  try {
+    const body = {
+      name, email,
+      equipment_id: selectedEquipment.id,
+      quantity: selectedQty,
+      borrow_date: new Date().toISOString().split('T')[0],
+      return_date: returnDate,
+      status: 'pending'
+    };
+    await sbPost('transactions', body);
+    myBookings.unshift({...body, equipName: selectedEquipment.name, id: Date.now()});
+    closeModal();
+    showToast('✓ จองสำเร็จแล้ว!','success');
+    updateAnimal();
+  } catch(e) {
+    errBox.textContent=`⚠️ บันทึกไม่ได้: ${e.message}`;
+    errBox.style.display='block';
+  } finally {
+    btn.disabled=false; btn.textContent='✓ ยืนยันการจอง';
+  }
+}
+
+function renderBookings() {
+  const list = document.getElementById('bookingList');
+  if (!myBookings.length) {
+    list.innerHTML=`<div class="empty-state"><div style="font-size:48px">📋</div><div style="font-size:16px;font-weight:600;color:var(--text)">ยังไม่มีการจอง</div><div style="font-size:14px">ไปเลือกอุปกรณ์แล้วกดยืมได้เลยครับ</div></div>`;
+    return;
+  }
+  const sm = {pending:['badge-pending','รอรับของ'],borrowed:['badge-borrowed','กำลังยืม'],returned:['badge-returned','คืนแล้ว']};
+  list.innerHTML = myBookings.map(b=>{
+    const [cls,txt] = sm[b.status]||['badge-pending',b.status];
+    const m = hotMeta[b.equipName];
+    return `<div class="booking-card">
+      <div class="booking-header">
+        <div>
+          <div class="booking-name">${m?m.emoji+' ':''}${b.equipName}</div>
+          <div class="booking-sub">จำนวน ${b.quantity} ชิ้น</div>
+        </div>
+        <div class="status-badge ${cls}">${txt}</div>
+      </div>
+      <div class="booking-detail">
+        <span>📅 คืน ${b.return_date}</span>
+        <span>👤 ${b.name}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const animals = {
+  newbie: {emoji:'🐣',name:'ลูกเจี๊ยบ',desc:'"เพิ่งออกจากไข่ ยังไม่รู้จักโลก"\nยังไม่มีประวัติการยืม ลองยืมครั้งแรกดูสิ!',reason:'🐣 ยังไม่มีประวัติการยืม'},
+  penguin: {emoji:'🐧',name:'เพนกวิน', desc:'"ดูงุ่มง่ายแต่ตรงเวลาทุกครั้ง"\nน่าเชื่อถือสุดๆ เจ้าหน้าที่ชื่นชอบ!',reason:'✅ คืนของตรงเวลาสม่ำเสมอ'},
+  sloth: {emoji:'🦥',name:'สลอธ', desc:'"รู้ว่าต้องคืน... แค่ยังไม่ถึงเวลา (ของตัวเอง)"\nคืนช้าบ่อยจนเป็นนิสัยแล้วนะ',reason:'⏰ คืนช้ากว่ากำหนดมากกว่า 50%'},
+  squid: {emoji:'🦑',name:'ปลาหมึก', desc:'"พ่นหมึกดำ... แล้วก็หายไปเลย"\nจองแล้วไม่มารับบ่อยมาก',reason:'👻 จองแล้วไม่มารับมากกว่า 40%'},
+  squirrel:{emoji:'🐿️',name:'กระรอก', desc:'"สะสมของเกินจำเป็น กลัวของหมดตลอดเวลา"',reason:'📦 ยืมครั้งละมากกว่า 3 ชิ้นทุกครั้ง'},
+};
+let currentAnimal = 'newbie';
+
+function updateAnimal() {
+  currentAnimal = myBookings.length===0?'newbie':'penguin';
+  const a = animals[currentAnimal];
+  document.getElementById('headerAnimal').textContent = a.emoji;
+  document.getElementById('headerAnimalName').textContent = a.name;
+}
+
+function openAnimalModal() {
+  const a = animals[currentAnimal];
+  const total = myBookings.length;
+  document.getElementById('bigAnimal').textContent = a.emoji;
+  document.getElementById('animalTitle').textContent = a.name;
+  document.getElementById('animalDesc').textContent = a.desc;
+  document.getElementById('animalReason').textContent = a.reason;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statOnTime').textContent = total;
+  document.getElementById('statLate').textContent = 0;
+  document.getElementById('animalModal').classList.add('open');
+}
+function closeAnimalModal() { document.getElementById('animalModal').classList.remove('open'); }
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+loadEquipment();
+</script>
+</body>
+</html>
